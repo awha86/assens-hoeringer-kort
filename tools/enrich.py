@@ -59,10 +59,11 @@ def deadline(teaser, body):
 
 
 STREET = r"((?:Gl\.\s)?[A-ZÆØÅ][\wæøåÆØÅéü\.\-]*(?:\s[A-ZÆØÅa-zæøå][\wæøåéü\.\-]*){0,3})"
-ADDR = re.compile(STREET + r"\s(\d{1,4}\s?[A-Za-z]?)(?:\s?(?:og|,)\s?\d{1,4}[A-Za-z]?)*,?\s*(?:[A-ZÆØÅ][a-zæøå]+,\s*)?(5\d{3})\s([A-ZÆØÅ][a-zæøå]+(?:\s[A-ZÆØÅ][a-zæøå]+)?)")
+ADDR = re.compile(STREET + r"\s(\d{1,4}\s?[A-Za-z]?)(?:\s?(?:og|,)\s?\d{1,4}[A-Za-z]?)*,?\s*(?:[A-ZÆØÅ][a-zæøå]+,?\s*)?(5\d{3})\s([A-ZÆØÅ][a-zæøå]+(?:\s[A-ZÆØÅ][a-zæøå]+)?)")
 TOWNS = {"Vissenbjerg": "5492", "Aarup": "5560", "Assens": "5610", "Glamsbjerg": "5620", "Ebberup": "5631",
          "Haarby": "5683", "Tommerup": "5690"}
 ADDR2 = re.compile(STREET + r"\s(\d{1,4}[A-Za-z]?),?\s(?:i\s)?(" + "|".join(TOWNS) + r")\b")
+STREETONLY = re.compile(r"([A-ZÆØÅ][a-zæøå]+(?:vej|gade|gyde|allé|stræde))\b[^.]{0,30}?(5\d{3})")
 NOT_STREET = re.compile(r"^(Matrikel|Matriklerne|Lokalplan|Tillæg|Nr|Etape|Ejendommen)$", re.I)
 MATR = re.compile(r"[Mm]atr(?:ikel|iklerne|\.)?\s*(?:nr\.?\s*)?([\dA-Za-zæøå ,og]+?)\s+([A-ZÆØÅ][a-zæøå]+(?:\s[A-ZÆØÅ][a-zæøå]+)?)\sBy")
 PLAN = re.compile(r"[Ll]okalplan\s+(?:nr\.?\s*)?(\d+\.\d+-\d+)")
@@ -73,13 +74,30 @@ def find_address(*texts):
         for m in ADDR.finditer(t or ""):
             street = re.sub(r"^(?:på|beliggende|ved|af|til)\s+", "", m[1]).strip()
             street = re.split(r"\b(?:på|beliggende|ved|af|til|i)\s", street)[-1].strip()
-            if NOT_STREET.match(street.split()[0]): continue
+            street = street.split(" og ")[-1]
+            if NOT_STREET.match(street.split()[0]) or "Rådhus Allé" in street: continue
             return dict(street=street, number=m[2].replace(" ", ""), postcode=m[3], town=m[4])
     for t in texts:
         for m in ADDR2.finditer(t or ""):
             street = re.split(r"\b(?:på|beliggende|ved|af|til|i)\s", m[1])[-1].strip()
             if NOT_STREET.match(street.split()[0]) or street in TOWNS: continue
             return dict(street=street, number=m[2], postcode=TOWNS[m[3]], town=m[3])
+    for t in texts:
+        m = STREETONLY.search(t or "")
+        if m: return dict(street=m[1], number="", postcode=m[2], town="")
+    return None
+
+
+PLACE = re.compile(r"\b(?:ved|i)\s+((?:[A-ZÆØÅ][a-zæøå]+)(?:\s[A-ZÆØÅ][a-zæøå]+)?)")
+PLACE2 = re.compile(r"(?:^|[,–-]\s|\s)([A-ZÆØÅ][a-zæøå]+(?:vænget|led|huse|gård|by|strand|skov|mose|vej)|[A-ZÆØÅ][a-zæøå]+ Vandværk)\b")
+NOT_PLACE = {"Stationsby", "Assens", "Kommune", "Forbindelse", "Henhold", "Området", "Medfør"}
+
+
+def find_place(title):
+    for rx in (PLACE2, PLACE):
+        for m in rx.finditer(title):
+            p = m[1].strip()
+            if p not in NOT_PLACE: return p
     return None
 
 
@@ -98,8 +116,9 @@ def nominatim(params):
 def geocode_address(a, cache):
     key = f"adr|{a['street']} {a['number']}|{a['postcode']}"
     if key not in cache:
-        pt = nominatim(dict(street=f"{a['number']} {a['street']}", postalcode=a["postcode"]))
-        prec = "adresse"
+        pt, prec = None, "adresse"
+        if a["number"]:
+            pt = nominatim(dict(street=f"{a['number']} {a['street']}", postalcode=a["postcode"]))
         if not pt:
             pt = nominatim(dict(street=a["street"], postalcode=a["postcode"])); prec = "vej"
         cache[key] = dict(type="Point", coordinates=pt, precision=prec) if pt else None
@@ -114,21 +133,26 @@ def geocode_place(name, cache):
     return cache[key]
 
 
+PLANDATA_DOWN = False
+
+
 def lokalplan(plannr, cache):
+    global PLANDATA_DOWN
     key = f"lp|{plannr}"
-    if key in cache: return cache[key]
-    geom = None
+    if cache.get(key): return cache[key]
+    if PLANDATA_DOWN: return None
+    geom, failed = None, False
     for layer in ("pdk:theme_pdk_lokalplan_vedtaget_v", "pdk:theme_pdk_lokalplan_forslag_v"):
         try:
-            r = S.get("https://geoserver.plandata.dk/geoserver/wfs", timeout=60, params=dict(
+            r = S.get("https://geoserver.plandata.dk/geoserver/wfs", timeout=15, params=dict(
                 service="WFS", version="2.0.0", request="GetFeature", typeNames=layer, outputFormat="application/json",
                 srsName="EPSG:4326", CQL_FILTER=f"komnr={KOMNR} AND plannr='{plannr}'"))
             fs = r.json().get("features", []) if r.ok else []
             if fs:
                 geom = dict(fs[0]["geometry"], precision="lokalplan"); break
         except (requests.RequestException, ValueError) as e:
-            print("plandata:", e, file=sys.stderr)
-    cache[key] = geom
+            print("plandata utilgængelig:", type(e).__name__, file=sys.stderr); failed = True; PLANDATA_DOWN = True; break
+    if not failed: cache[key] = geom
     return geom
 
 
@@ -153,6 +177,11 @@ def main():
                 mm = MATR.search(title + " " + body)
                 if mm:
                     geom = geocode_place(mm[2], cache); loc = f"Matr. {mm[1].strip(' ,')} {mm[2]} By"
+            if not geom:
+                p = find_place(title)
+                if p:
+                    geom = geocode_place(p, cache)
+                    if geom: geom = dict(geom, precision="område (cirka)"); loc = loc or p
         except requests.RequestException as e:
             print("geokodning:", e, file=sys.stderr)
         rec["location"] = loc
