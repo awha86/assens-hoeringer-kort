@@ -1,1 +1,95 @@
-<!DOCTYPE html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Høringer og afgørelser i Assens Kommune</title></head><body style="font:16px system-ui;padding:2rem"><h1>Høringer og afgørelser i Assens Kommune</h1><p>Kortet er under opbygning.</p></body></html>
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Høringer og afgørelser i Assens Kommune</title>
+<meta name="description" content="Kort over Assens Kommunes høringer og afgørelser med historik pr. adresse.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--ink:#0d2b45;--blue:#00457a;--open:#e4572e;--hear:#f2a541;--dec:#2f6fb0;--bg:#f4f6f8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;font:15px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--blue);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}header small{opacity:.8}
+#wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100% - 46px)}
+#map{height:100%}
+aside{display:flex;flex-direction:column;border-left:1px solid #d5dbe1;background:#fff;overflow:hidden}
+#f{padding:10px 12px;border-bottom:1px solid #e3e7eb;display:grid;gap:8px}
+#f .row{display:flex;gap:6px;flex-wrap:wrap}
+input,select{font:inherit;padding:7px 9px;border:1px solid #c5ced6;border-radius:6px;background:#fff;flex:1}
+label.ck{display:flex;gap:6px;align-items:center;font-size:14px}
+#count{font-size:13px;color:#56697a}
+#list{overflow:auto;flex:1}
+.it{padding:9px 12px;border-bottom:1px solid #eef1f4;cursor:pointer}
+.it:hover{background:#f3f7fb}
+.it b{display:block;font-weight:600;font-size:14px}
+.meta{font-size:12.5px;color:#56697a;display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.tag{border-radius:10px;padding:0 7px;font-size:12px;color:#fff}
+.t-høring{background:var(--hear);color:#3b2600}.t-afgørelse{background:var(--dec)}.t-andet{background:#8a96a3}
+.open{color:var(--open);font-weight:600}
+.tl{margin:6px 0 0;padding:0;list-style:none;max-height:260px;overflow:auto}
+.tl li{border-left:3px solid #c5ced6;padding:2px 0 6px 8px;margin-left:4px}
+.tl li.h{border-color:var(--hear)}.tl li.a{border-color:var(--dec)}
+.leaflet-popup-content{margin:10px 12px;width:300px!important}
+@media(max-width:800px){#wrap{grid-template-columns:1fr;grid-template-rows:55% 45%}aside{border-left:0;border-top:1px solid #d5dbe1}}
+</style></head><body>
+<header><h1>Høringer og afgørelser i Assens Kommune</h1><small id="upd">Indlæser…</small></header>
+<div id="wrap"><div id="map"></div>
+<aside>
+<div id="f">
+<input id="q" type="search" placeholder="Søg adresse, by eller emne…">
+<div class="row"><select id="cat"><option value="">Alle typer</option></select>
+<select id="ph"><option value="">Høring + afgørelse</option><option value="høring">Kun høringer</option><option value="afgørelse">Kun afgørelser</option></select></div>
+<div class="row"><select id="per"><option value="90">Seneste 3 mdr.</option><option value="365" selected>Seneste år</option><option value="99999">Alt</option></select>
+<label class="ck"><input id="op" type="checkbox"> Kun åbne frister</label></div>
+<div id="count"></div>
+</div>
+<div id="list"></div>
+</aside></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(async()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0'), d0=new Date(), TODAY=`${d0.getFullYear()}-${pad(d0.getMonth()+1)}-${pad(d0.getDate())}`;
+const fmt=s=>s?new Date(s+'T12:00').toLocaleDateString('da-DK',{day:'numeric',month:'short',year:'numeric'}):'';
+const map=L.map('map').setView([55.27,10.03],11);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'© Esri · Data: Assens Kommune'}).addTo(map);
+const [gj,unp]=await Promise.all([fetch('data/items.geojson').then(r=>r.json()),fetch('data/unplaced.json').then(r=>r.json()).catch(()=>[])]);
+$('upd').textContent='Opdateret '+new Date(gj.updated).toLocaleString('da-DK',{dateStyle:'medium',timeStyle:'short'});
+const all=[...gj.features.map(f=>({...f.properties,geom:f.geometry})),...unp.map(p=>({...p,geom:null}))];
+all.forEach(r=>{r.isOpen=!!r.deadline&&r.deadline>=TODAY;
+  r.key=r.geom?(r.plan?'lp'+r.plan:r.geom.type==='Point'?r.geom.coordinates.map(c=>c.toFixed(4)).join(','):r.location):null;});
+[...new Set(all.map(r=>r.category))].sort().forEach(c=>$('cat').insertAdjacentHTML('beforeend',`<option>${esc(c)}</option>`));
+const layer=L.layerGroup().addTo(map); const byKey={};
+const colour=rs=>rs.some(r=>r.isOpen)?'#e4572e':rs[0].phase==='høring'?'#f2a541':'#2f6fb0';
+function popup(rs){
+  rs=[...rs].sort((a,b)=>(b.published||'').localeCompare(a.published||''));
+  return `<b>${esc(rs[0].location||rs[0].title)}</b>${rs[0].precision&&rs[0].precision!=='adresse'&&rs[0].precision!=='lokalplan'?` <small>(placeret ved ${esc(rs[0].precision)})</small>`:''}
+  <ul class="tl">${rs.map(r=>`<li class="${r.phase==='høring'?'h':'a'}"><span class="tag t-${esc(r.phase)}">${esc(r.phase)}</span> <small>${fmt(r.published)}</small><br>
+  <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><br><small class="${r.isOpen?'open':''}">${esc(r.teaser)}</small>
+  ${r.documents?.length?`<br><small><a href="${esc(r.documents[0])}" target="_blank" rel="noopener">Dokument (PDF)</a></small>`:''}</li>`).join('')}</ul>`;
+}
+function draw(){
+  const q=$('q').value.toLowerCase().trim(),cat=$('cat').value,ph=$('ph').value,op=$('op').checked;
+  const since=new Date(Date.now()-$('per').value*864e5).toISOString().slice(0,10);
+  const vis=all.filter(r=>(!cat||r.category===cat)&&(!ph||r.phase===ph)&&(!op||r.isOpen)&&(r.published||'')>=since&&(!q||(r.title+' '+(r.location||'')).toLowerCase().includes(q)));
+  layer.clearLayers(); for(const k in byKey) delete byKey[k];
+  const groups={}; vis.forEach(r=>{if(r.key)(groups[r.key]??=[]).push(r)});
+  Object.entries(groups).forEach(([k,rs])=>{
+    const hist=all.filter(r=>r.key===k), g=rs[0].geom, c=colour(rs);
+    const lyr=g.type==='Point'?L.circleMarker([g.coordinates[1],g.coordinates[0]],{radius:rs.length>1?9:7,color:'#fff',weight:2,fillColor:c,fillOpacity:.95})
+      :L.geoJSON(g,{style:{color:c,weight:2,fillOpacity:.2}});
+    lyr.bindPopup(popup(hist)).addTo(layer); byKey[k]=lyr;
+  });
+  vis.sort((a,b)=>(b.published||'').localeCompare(a.published||''));
+  $('count').textContent=`${vis.length} opslag · ${vis.filter(r=>!r.key).length} uden placering`;
+  $('list').innerHTML=vis.map((r,i)=>`<div class="it" data-i="${i}"><b>${esc(r.title)}</b><div class="meta"><span class="tag t-${esc(r.phase)}">${esc(r.phase)}</span><span>${esc(r.category)}</span><span>${fmt(r.published)}</span>${r.isOpen?`<span class="open">Frist ${fmt(r.deadline)}</span>`:''}${r.key?'':'<span>· ingen placering</span>'}</div></div>`).join('');
+  $('list').onclick=e=>{const el=e.target.closest('.it');if(!el)return;const r=vis[el.dataset.i];
+    if(!r.key){window.open(r.url,'_blank','noopener');return;}
+    const l=byKey[r.key]; const b=l.getBounds?l.getBounds():L.latLngBounds([l.getLatLng()]);
+    map.fitBounds(b,{maxZoom:15}); l.openPopup();};
+}
+['q','cat','ph','per','op'].forEach(id=>$(id).addEventListener('input',draw));
+draw();
+})();
+</script>
+</body></html>
