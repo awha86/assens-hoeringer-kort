@@ -13,6 +13,9 @@ permissions:
 concurrency:
   group: update
   cancel-in-progress: false
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -22,7 +25,7 @@ jobs:
         with: { python-version: '3.12' }
       - run: pip install requests beautifulsoup4
       - name: Hent opslag
-        run: python tools/scrape.py 2>&1 | tee data/last-run.log
+        run: mkdir -p data && python tools/scrape.py 2>&1 | tee data/last-run.log
       - name: Placér og byg data
         run: python tools/enrich.py 2>&1 | tee -a data/last-run.log
       - name: Commit data
