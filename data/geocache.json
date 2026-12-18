@@ -547,5 +547,92 @@
 55.33365
 ],
 "precision": "adresse"
+},
+"sted|Sommerland": {
+"type": "Point",
+"coordinates": [
+10.0319838,
+55.1272799
+],
+"precision": "by/ejerlav"
+},
+"sted|Løimarksvej": {
+"type": "Point",
+"coordinates": [
+9.9002649,
+55.2609617
+],
+"precision": "by/ejerlav"
+},
+"sted|Nørregård": null,
+"sted|Krohaven": null,
+"adr|Brunshusevej |5683": {
+"type": "Point",
+"coordinates": [
+10.0209032,
+55.1958385
+],
+"precision": "vej"
+},
+"adr|Krengerupvej 25|5620": {
+"type": "Point",
+"coordinates": [
+10.119113,
+55.292641
+],
+"precision": "adresse"
+},
+"adr|Gl. Hovedvej 22|5560": {
+"type": "Point",
+"coordinates": [
+10.057084,
+55.414303
+],
+"precision": "adresse"
+},
+"sted|Skønborghuse": null,
+"sted|Rørup Vandværk": null,
+"sted|Omegns Vandværk": null,
+"sted|Turup": {
+"type": "Point",
+"coordinates": [
+9.9915194,
+55.3004435
+],
+"precision": "by/ejerlav"
+},
+"adr|Roldvej |5492": {
+"type": "Point",
+"coordinates": [
+10.091737,
+55.4222235
+],
+"precision": "vej"
+},
+"sted|Melvej": {
+"type": "Point",
+"coordinates": [
+9.8950426,
+55.2598679
+],
+"precision": "by/ejerlav"
+},
+"sted|Holevadgård": null,
+"adr|VVM-pligt for Planstrategi 2026|5610": null,
+"sted|Vagtelvænget": {
+"type": "Point",
+"coordinates": [
+9.9107286,
+55.2747049
+],
+"precision": "by/ejerlav"
+},
+"sted|Højrupled": {
+"type": "Point",
+"coordinates": [
+10.1442941,
+55.2522108
+],
+"precision": "by/ejerlav"
 }
 }
