@@ -63,7 +63,7 @@ ADDR = re.compile(STREET + r"\s(\d{1,4}\s?[A-Za-z]?)(?:\s?(?:og|,)\s?\d{1,4}[A-Z
 TOWNS = {"Vissenbjerg": "5492", "Aarup": "5560", "Assens": "5610", "Glamsbjerg": "5620", "Ebberup": "5631",
          "Haarby": "5683", "Tommerup": "5690"}
 ADDR2 = re.compile(STREET + r"\s(\d{1,4}[A-Za-z]?),?\s(?:i\s)?(" + "|".join(TOWNS) + r")\b")
-STREETONLY = re.compile(r"([A-ZÆØÅ][a-zæøå]+(?:vej|gade|gyde|allé|stræde))\b[^.]{0,30}?(5\d{3})")
+STREETONLY = re.compile(r"([A-ZÆØÅ][a-zæøå]+(?:vej|gade|gyde|allé|stræde))\b[^\n]{0,30}?(5\d{3})")
 NOT_STREET = re.compile(r"^(Matrikel|Matriklerne|Lokalplan|Tillæg|Nr|Etape|Ejendommen)$", re.I)
 MATR = re.compile(r"[Mm]atr(?:ikel|iklerne|\.)?\s*(?:nr\.?\s*)?([\dA-Za-zæøå ,og]+?)\s+([A-ZÆØÅ][a-zæøå]+(?:\s[A-ZÆØÅ][a-zæøå]+)?)\sBy")
 PLAN = re.compile(r"[Ll]okalplan\s+(?:nr\.?\s*)?(\d+\.\d+-\d+)")
