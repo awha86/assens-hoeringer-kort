@@ -1,0 +1,551 @@
+{
+"adr|Plan Rådhus Allé 5|5610": null,
+"adr|Brunsegyden 11|5690": {
+"type": "Point",
+"coordinates": [
+10.235567,
+55.341194
+],
+"precision": "adresse"
+},
+"adr|Assensvej 82|5620": {
+"type": "Point",
+"coordinates": [
+10.08283,
+55.268689
+],
+"precision": "adresse"
+},
+"adr|Odensevej 8|5683": {
+"type": "Point",
+"coordinates": [
+10.162784,
+55.21488
+],
+"precision": "adresse"
+},
+"adr|Alléen 5|5683": {
+"type": "Point",
+"coordinates": [
+10.083012,
+55.186853
+],
+"precision": "adresse"
+},
+"lp|1.3-4": null,
+"lp|3.1-23": null,
+"sted|Skalbjerg": {
+"type": "Point",
+"coordinates": [
+10.1451182,
+55.3671831
+],
+"precision": "by/ejerlav"
+},
+"adr|Vesterlaugsvej 7|5690": {
+"type": "Point",
+"coordinates": [
+10.232489,
+55.318469
+],
+"precision": "adresse"
+},
+"lp|2.1-11": null,
+"sted|Brydegård": {
+"type": "Point",
+"coordinates": [
+9.9963998,
+55.2082924
+],
+"precision": "by/ejerlav"
+},
+"adr|Åløkkevej 3|5560": {
+"type": "Point",
+"coordinates": [
+10.031944,
+55.372802
+],
+"precision": "adresse"
+},
+"adr|Langstedvej 3|5620": {
+"type": "Point",
+"coordinates": [
+10.163606,
+55.249697
+],
+"precision": "adresse"
+},
+"adr|Natur Rådhus Allé 5|5610": null,
+"sted|Jordløse": {
+"type": "Point",
+"coordinates": [
+10.1560718,
+55.2001097
+],
+"precision": "by/ejerlav"
+},
+"adr|Østergade 79|5610": {
+"type": "Point",
+"coordinates": [
+9.901535,
+55.270319
+],
+"precision": "adresse"
+},
+"adr|Rådhus Allé 5|5610": {
+"type": "Point",
+"coordinates": [
+9.892839,
+55.266564
+],
+"precision": "adresse"
+},
+"adr|Gl. Hovedvej 20|5560": {
+"type": "Point",
+"coordinates": [
+10.05739,
+55.413755
+],
+"precision": "adresse"
+},
+"adr|Frederik Plums Vej 2|5610": {
+"type": "Point",
+"coordinates": [
+9.918406,
+55.282385
+],
+"precision": "adresse"
+},
+"adr|Vonebjergvej 4|5620": {
+"type": "Point",
+"coordinates": [
+10.018383,
+55.321325
+],
+"precision": "adresse"
+},
+"adr|Lysemosegyden 4|5683": {
+"type": "Point",
+"coordinates": [
+10.076343,
+55.203461
+],
+"precision": "adresse"
+},
+"adr|Sommersgyde 18|5631": {
+"type": "Point",
+"coordinates": [
+9.957987,
+55.233782
+],
+"precision": "adresse"
+},
+"adr|Vibækvej 80|5690": {
+"type": "Point",
+"coordinates": [
+10.257256,
+55.324773
+],
+"precision": "adresse"
+},
+"adr|Neversvej 10|5690": {
+"type": "Point",
+"coordinates": [
+10.186024,
+55.293036
+],
+"precision": "adresse"
+},
+"adr|Ladegårde Byvej 14|5560": {
+"type": "Point",
+"coordinates": [
+10.06862,
+55.36106
+],
+"precision": "adresse"
+},
+"adr|Stærmosevej 114|5690": {
+"type": "Point",
+"coordinates": [
+10.241957,
+55.352716
+],
+"precision": "adresse"
+},
+"adr|Højmarken 6|5492": {
+"type": "Point",
+"coordinates": [
+10.146004,
+55.392921
+],
+"precision": "adresse"
+},
+"adr|Klageportalen. Plan Rådhus Allé 5|5610": null,
+"adr|Bogensevej 196|5620": {
+"type": "Point",
+"coordinates": [
+10.052972,
+55.346546
+],
+"precision": "adresse"
+},
+"adr|Skovvangsvej 12|5610": {
+"type": "Point",
+"coordinates": [
+9.970288,
+55.334452
+],
+"precision": "adresse"
+},
+"adr|Stimosen 20|5620": {
+"type": "Point",
+"coordinates": [
+10.055436,
+55.267694
+],
+"precision": "adresse"
+},
+"sted|Tommerup": {
+"type": "Point",
+"coordinates": [
+10.205183,
+55.3205379
+],
+"precision": "by/ejerlav"
+},
+"adr|Nyrupvej og Krengerupvej 25|5620": null,
+"sted|Barløse": {
+"type": "Point",
+"coordinates": [
+9.9699596,
+55.334243
+],
+"precision": "by/ejerlav"
+},
+"adr|Nørremarksvej 62|5690": {
+"type": "Point",
+"coordinates": [
+10.216736,
+55.338057
+],
+"precision": "adresse"
+},
+"adr|Bodebjergvej 49|5620": {
+"type": "Point",
+"coordinates": [
+10.097372,
+55.24925
+],
+"precision": "adresse"
+},
+"adr|Vesterlaugsvej 27|5690": {
+"type": "Point",
+"coordinates": [
+10.233146,
+55.309179
+],
+"precision": "adresse"
+},
+"adr|Sekretariat Rådhus Allé 5|5610": null,
+"adr|Helnæs Byvej 30|5631": {
+"type": "Point",
+"coordinates": [
+10.017254,
+55.151207
+],
+"precision": "adresse"
+},
+"adr|Møllegårdsvej 30|5560": {
+"type": "Point",
+"coordinates": [
+10.039725,
+55.369404
+],
+"precision": "adresse"
+},
+"adr|Kirkevej 19|5683": {
+"type": "Point",
+"coordinates": [
+10.035653,
+55.22655
+],
+"precision": "adresse"
+},
+"adr|Turupvej 71|5610": {
+"type": "Point",
+"coordinates": [
+9.994405,
+55.30184
+],
+"precision": "adresse"
+},
+"adr|Trafik Rådhus Allé 5|5610": null,
+"adr|Ravnholmvej 40|5492": {
+"type": "Point",
+"coordinates": [
+10.177867,
+55.36465
+],
+"precision": "adresse"
+},
+"adr|Holmevænget 3|5560": {
+"type": "Point",
+"coordinates": [
+10.060076,
+55.379426
+],
+"precision": "adresse"
+},
+"adr|Nedermarken 8|5560": {
+"type": "Point",
+"coordinates": [
+10.009646,
+55.362693
+],
+"precision": "adresse"
+},
+"adr|Kivsmosevej 43|5690": {
+"type": "Point",
+"coordinates": [
+10.17481,
+55.30758
+],
+"precision": "adresse"
+},
+"adr|Krengerupvej 25|5690": {
+"type": "Point",
+"coordinates": [
+10.194805,
+55.312373
+],
+"precision": "adresse"
+},
+"adr|Brusbjergvej 4A|5683": {
+"type": "Point",
+"coordinates": [
+10.180485,
+55.21752
+],
+"precision": "adresse"
+},
+"adr|Strærupvej 11|5683": {
+"type": "Point",
+"coordinates": [
+10.072191,
+55.218001
+],
+"precision": "adresse"
+},
+"adr|Strandbyvej 36|5683": {
+"type": "Point",
+"coordinates": [
+10.12079,
+55.198178
+],
+"precision": "adresse"
+},
+"adr|Brændholtvej 27|5560": {
+"type": "Point",
+"coordinates": [
+10.140235,
+55.345541
+],
+"precision": "adresse"
+},
+"adr|Vibækvej 87|5690": {
+"type": "Point",
+"coordinates": [
+10.256253,
+55.325231
+],
+"precision": "adresse"
+},
+"adr|Melvej 10|5610": {
+"type": "Point",
+"coordinates": [
+9.895555,
+55.258236
+],
+"precision": "adresse"
+},
+"adr|Linien 46|5683": {
+"type": "Point",
+"coordinates": [
+10.129812,
+55.241724
+],
+"precision": "adresse"
+},
+"adr|Skovsbyvej 14|5492": {
+"type": "Point",
+"coordinates": [
+10.177406,
+55.404501
+],
+"precision": "adresse"
+},
+"sted|Haarby": {
+"type": "Point",
+"coordinates": [
+10.1258184,
+55.2203305
+],
+"precision": "by/ejerlav"
+},
+"adr|Industrivej 27|5560": {
+"type": "Point",
+"coordinates": [
+10.057239,
+55.413172
+],
+"precision": "adresse"
+},
+"adr|Nyrupvej 31|5620": {
+"type": "Point",
+"coordinates": [
+10.091002,
+55.32317
+],
+"precision": "adresse"
+},
+"adr|Skallebjergvej 11|5683": {
+"type": "Point",
+"coordinates": [
+10.16674,
+55.228007
+],
+"precision": "adresse"
+},
+"adr|Tøjstedvej 5|5683": {
+"type": "Point",
+"coordinates": [
+10.089208,
+55.224773
+],
+"precision": "adresse"
+},
+"lp|4.2-10": null,
+"adr|Skovbovej 53|5690": {
+"type": "Point",
+"coordinates": [
+9.9100082,
+55.4065548
+],
+"precision": "adresse"
+},
+"sted|Gadsbølle": {
+"type": "Point",
+"coordinates": [
+10.1072472,
+55.4070692
+],
+"precision": "by/ejerlav"
+},
+"adr|Stadionvænget 6|5690": {
+"type": "Point",
+"coordinates": [
+10.20294,
+55.322957
+],
+"precision": "adresse"
+},
+"adr|Kastanievej 17|5620": {
+"type": "Point",
+"coordinates": [
+10.098413,
+55.276657
+],
+"precision": "adresse"
+},
+"adr|Krengerupvej 84|5690": {
+"type": "Point",
+"coordinates": [
+10.162842,
+55.305127
+],
+"precision": "adresse"
+},
+"adr|Tallerupvej 1|5690": {
+"type": "Point",
+"coordinates": [
+10.180313,
+55.350264
+],
+"precision": "adresse"
+},
+"adr|Moselundvej 1|5620": {
+"type": "Point",
+"coordinates": [
+10.049476,
+55.339036
+],
+"precision": "adresse"
+},
+"sted|Magtenbølle": {
+"type": "Point",
+"coordinates": [
+10.1729498,
+55.3769958
+],
+"precision": "by/ejerlav"
+},
+"adr|Faurskov Allé 6|5560": {
+"type": "Point",
+"coordinates": [
+9.945656,
+55.378012
+],
+"precision": "adresse"
+},
+"adr|Faaborgvej 80|5610": {
+"type": "Point",
+"coordinates": [
+10.1313264,
+55.2215718
+],
+"precision": "adresse"
+},
+"sted|Nårup": {
+"type": "Point",
+"coordinates": [
+10.1549614,
+55.3057575
+],
+"precision": "by/ejerlav"
+},
+"adr|Ladegårde Byvej 11|5560": {
+"type": "Point",
+"coordinates": [
+10.069188,
+55.362763
+],
+"precision": "adresse"
+},
+"adr|Langerod 9|5620": {
+"type": "Point",
+"coordinates": [
+10.145405,
+55.270499
+],
+"precision": "adresse"
+},
+"adr|Solevadvej 65|5690": {
+"type": "Point",
+"coordinates": [
+10.290219,
+55.311545
+],
+"precision": "adresse"
+},
+"lp|1.2-22": null,
+"adr|Plandata. Plan Rådhus Allé 5|5610": null,
+"lp|5.2-9": null,
+"adr|Gundestrupvej 34|5690": {
+"type": "Point",
+"coordinates": [
+10.2265,
+55.33365
+],
+"precision": "adresse"
+}
+}
