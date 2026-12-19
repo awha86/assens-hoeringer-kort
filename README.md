@@ -20,7 +20,7 @@ Uofficielt kort over Assens Kommunes [høringer og afgørelser](https://www.asse
 - Det er nok at forny en gang om måneden eller når advarslen dukker op.
 
 **Sådan gør du:**
-1. Log ind på [dataforsyningen.dk](https://dataforsyningen.dk) og opret en ny API-nøgle under din profil.
+1. Gå til [API-nøgler i Dataforsyningens brugerstyring](https://auth.dataforsyningen.dk/manage/keys) og opret en ny nøgle.
 2. Vælg mindst produktet **Matrikelkortet** og adgang til **Download-API** (uden Download-API giver den 401). Sæt længste udløb (14 dage).
 3. Kopiér nøglen. Del den ikke i chat eller i filer.
 4. I repoet: *Settings → Secrets and variables → Actions* → `DATAFORSYNINGEN_TOKEN` → *Update* → indsæt nøglen.
