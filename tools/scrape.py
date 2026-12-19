@@ -5,6 +5,7 @@ Opslag forsvinder fra listen efter noget tid, så vi gemmer alt vi har set (arki
 """
 import json, re, sys, time, datetime as dt
 from pathlib import Path
+from urllib.parse import urljoin
 import requests
 from bs4 import BeautifulSoup
 
@@ -63,7 +64,7 @@ def detail(url):
     i = text.rfind(title) if title else -1
     body = text[i + len(title):].strip() if i >= 0 else text
     body = body.split("Kontakt")[0][:3000]
-    docs = sorted({a["href"] for a in main.select("a[href]") if re.search(r"\.pdf($|\?)|/p/", a["href"], re.I)})
+    docs = sorted({urljoin("https://www.assens.dk/", a["href"]) for a in main.select("a[href]") if re.search(r"\.pdf($|\?)|/p/", a["href"], re.I)})
     return dict(body=body, documents=docs, page_id=meta.get("pageid"),
                 cms_updated=meta.get("cmspageupdated"), cms_active_to=meta.get("cmspageactiveto"))
 

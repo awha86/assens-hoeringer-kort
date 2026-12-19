@@ -66,7 +66,7 @@ function popup(rs){
   return `<b>${esc(rs[0].location||rs[0].title)}</b>${rs[0].matrikel?`<br><small>Matrikel ${esc(rs[0].matrikel)}</small>`:''}${rs[0].precision&&!['adresse','lokalplan','matrikel'].includes(rs[0].precision)?` <small>(placeret ved ${esc(rs[0].precision)})</small>`:''}
   <ul class="tl">${rs.map(r=>`<li class="${r.phase==='høring'?'h':'a'}"><span class="tag t-${esc(r.phase)}">${esc(r.phase)}</span> <small>${fmt(r.published)}</small><br>
   <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a><br><small class="${r.isOpen?'open':''}">${esc(r.teaser)}</small>
-  ${r.documents?.length?`<br><small><a href="${esc(r.documents[0])}" target="_blank" rel="noopener">Dokument (PDF)</a></small>`:''}</li>`).join('')}</ul>`;
+  ${r.documents?.length?`<br><small><a href="${esc(new URL(r.documents[0], 'https://www.assens.dk/').href)}" target="_blank" rel="noopener">Dokument (PDF)</a></small>`:''}</li>`).join('')}</ul>`;
 }
 function draw(){
   const q=$('q').value.toLowerCase().trim(),cat=$('cat').value,ph=$('ph').value,op=$('op').checked;
