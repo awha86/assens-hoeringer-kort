@@ -27,3 +27,9 @@ description: Vedligehold kortet over Assens Kommunes høringer og afgørelser �
 ## Regler
 - Skånsom scraping: én kørsel i døgnet, kun nye/nyere detaljesider, tydelig User-Agent
 - Gem kun det kommunen selv har offentliggjort; ingen navne på privatpersoner fra afgørelsesteksterne
+
+## Matrikler (opdateret)
+- `tools/fetch_parcels.py` bestiller "Matrikelkortet (GPKG)" via Download-API'et, men kun 1–2 km udsnit omkring sager, der endnu ikke er dækket af `data/parcels/`.
+- GPKG'en har ingen jordstykke-flader. Fladerne bygges med shapely af `matrikelskel`-linjer (polygonize) og mærkes med `matrikelnummer` fra `centroide`. Ejerlavsnavn kommer fra `ejerlav`-fladerne.
+- Kør workflowet manuelt med `refresh_parcels=true`, så genbruges færdige jobs fra de sidste 7 dage i stedet for at bestille igen.
+- Bestillinger er langsomme (5–20 min). Trinnet har en tidsgrænse og må fejle uden at stoppe kortet.
