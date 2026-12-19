@@ -141,11 +141,16 @@ def local_parcel_at(lon, lat):
     return None
 
 
-def local_parcels_by_number(numbers, lon, lat, radius=3500):
+def local_parcels_by_number(numbers, lon, lat, radius=3500, ejerlav=None):
     want = {n.lower() for n in numbers}
     d = radius / 111320 * 2
-    hits = [ft["g"] for x0, y0, x1, y1, ft in _load_local()
-            if abs((x0 + x1) / 2 - lon) < d and abs((y0 + y1) / 2 - lat) < d / 1.8 and str(ft.get("l", "")).lower() in want]
+    ej = (ejerlav or "").lower()
+    cand = [ft for x0, y0, x1, y1, ft in _load_local() if str(ft.get("l", "")).lower() in want]
+    by_ej = [ft for ft in cand if ej and ej in str(ft.get("e", "")).lower()]
+    if by_ej: hits = [ft["g"] for ft in by_ej]
+    else:
+        hits = [ft["g"] for x0, y0, x1, y1, ft in _load_local()
+                if abs((x0 + x1) / 2 - lon) < d and abs((y0 + y1) / 2 - lat) < d / 1.8 and str(ft.get("l", "")).lower() in want]
     if not hits: return None
     polys = [p for g in hits for p in _polys(g)]
     return dict(geometry=dict(type="MultiPolygon", coordinates=polys) if len(polys) > 1 else dict(type="Polygon", coordinates=polys[0]),
@@ -159,5 +164,5 @@ def parcel_at(lon, lat):  # noqa: F811
     return local_parcel_at(lon, lat) if _load_local() else _api_at(lon, lat)
 
 
-def parcels_by_number(numbers, lon, lat, radius=3500):  # noqa: F811
-    return local_parcels_by_number(numbers, lon, lat, radius) if _load_local() else _api_num(numbers, lon, lat, radius)
+def parcels_by_number(numbers, lon, lat, radius=3500, ejerlav=None):  # noqa: F811
+    return local_parcels_by_number(numbers, lon, lat, radius, ejerlav) if _load_local() else _api_num(numbers, lon, lat, radius)

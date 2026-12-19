@@ -169,7 +169,7 @@ def parcel_for_numbers(nums, ejerlav, pt, cache):
     if not nums: return None
     key = f"matr|{ejerlav}|{'+'.join(sorted(nums))}"
     if cache.get(key): return cache[key]
-    res = parcels.parcels_by_number(nums, *pt)
+    res = parcels.parcels_by_number(nums, *pt, ejerlav=ejerlav)
     if res: cache[key] = res
     return res
 
