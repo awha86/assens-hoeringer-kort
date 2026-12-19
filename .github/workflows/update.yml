@@ -33,6 +33,8 @@ jobs:
       - run: pip install requests beautifulsoup4
       - name: Hent opslag
         run: mkdir -p data && python tools/scrape.py 2>&1 | tee data/last-run.log
+      - name: Probe matrikel-adgang (midlertidig)
+        run: python tools/probe_mat.py
       - name: Hent matrikelkort (hvis det mangler)
         if: ${{ env.DATAFORSYNINGEN_TOKEN != '' && (hashFiles('data/parcels/*.json.gz') == '' || inputs.refresh_parcels) }}
         env:
