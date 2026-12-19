@@ -34,11 +34,12 @@ jobs:
       - run: pip install requests beautifulsoup4 pyproj
       - name: Hent opslag
         run: mkdir -p data && python tools/scrape.py 2>&1 | tee data/last-run.log
-      - name: Hent matrikelkort (hvis det mangler)
-        if: ${{ env.DATAFORSYNINGEN_TOKEN != '' && (hashFiles('data/parcels/*.json.gz') == '' || inputs.refresh_parcels) }}
+      - name: Hent matrikelkort omkring sager
+        if: ${{ env.DATAFORSYNINGEN_TOKEN != '' }}
         env:
           DATAFORSYNINGEN_TOKEN: ${{ secrets.DATAFORSYNINGEN_TOKEN }}
-        timeout-minutes: 150
+        timeout-minutes: 40
+        continue-on-error: true
         run: cd tools && python fetch_parcels.py 2>&1 | tee -a ../data/last-run.log
       - name: Placér og byg data
         env:
@@ -50,6 +51,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add data docs/data
           git diff --cached --quiet || git commit -m "Data: $(date -u +%F)"
+          git pull --rebase -q || true
           git push
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

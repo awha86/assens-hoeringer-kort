@@ -39,7 +39,7 @@ def submit(pid, inputs):
     for _ in range(20):
         r = requests.post(f"{API}/processes/{pid}/execution", headers={**H, "Prefer": "respond-async"}, json={"inputs": inputs}, timeout=60)
         if r.status_code == 429:
-            time.sleep(int(r.headers.get("Retry-After", "30"))); continue
+            w = int(r.headers.get("Retry-After", "30")); log("429 – venter", w, "s"); time.sleep(w); continue
         if not r.ok: raise RuntimeError(f"{r.status_code} bestilling: {r.text[:400]}")
         return r.json()["jobID"]
     raise RuntimeError("for mange 429")
@@ -47,7 +47,9 @@ def submit(pid, inputs):
 
 def collect(jids):
     pending, items = list(jids), []
+    t0 = time.time()
     for _ in range(600):
+        if time.time() - t0 > 1500: log("tidsgrænse – bruger det der er klar"); break
         still = []
         for jid in pending:
             st = get(f"/jobs/{jid}")["status"]
@@ -118,6 +120,44 @@ def to_wgs84(geom, srs):
     return dict(type="MultiPolygon", coordinates=[[ring(r) for r in p] for p in geom["coordinates"]])
 
 
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def targets():
+    """Punkter for sager (adresser og ejerlav) fra geocache. Ejerlav får større udsnit."""
+    cache = json.loads((ROOT / "data" / "geocache.json").read_text()) if (ROOT / "data" / "geocache.json").exists() else {}
+    out = []
+    for k, v in cache.items():
+        if v and v.get("type") == "Point" and v.get("coordinates"):
+            out.append((v["coordinates"], 1000 if k.startswith("adr|") else 2000))
+    return out
+
+
+def covered(lon, lat, local):
+    return any(x0 <= lon <= x1 and y0 <= lat <= y1 for x0, y0, x1, y1, _ in local)
+
+
+def targeted(p, info, fmt, ocrs):
+    from pyproj import Transformer
+    tf = Transformer.from_crs(4326, 25832, always_xy=True)
+    import parcels
+    local = parcels._load_local()
+    boxes = []
+    for (lon, lat), side in targets():
+        if covered(lon, lat, local): continue
+        x, y = tf.transform(lon, lat); h = side / 2
+        boxes.append(([round(x - h), round(y - h), round(x + h), round(y + h)], side * side))
+    log(f"{len(boxes)} nye udsnit omkring sager")
+    batches, cur, area = [], [], 0
+    for b, a in boxes:
+        if cur and (area + a > 9.5e6 or len(cur) >= 100): batches.append(cur); cur, area = [], 0
+        cur.append({"bbox": b, "crs": "EPSG:25832"}); area += a
+    if cur: batches.append(cur)
+    jids = [submit(p["id"], {"area": b, "format": fmt, "outputCrs": ocrs}) for b in batches]
+    log(f"{len(jids)} bestillinger")
+    return collect(jids)
+
+
 def main():
     if not KEY: log("ingen nøgle"); return 0
     p = find_process()
@@ -129,7 +169,9 @@ def main():
     log("outputCrs-muligheder:", crs_opts)
     ocrs = next((c for c in crs_opts if "4326" in str(c) or "CRS84" in str(c)), None) or next((c for c in crs_opts if "25832" in str(c)), crs_opts[0] if crs_opts else "EPSG:25832")
     items = []
-    if p["selection"] == "area":
+    if p["selection"] == "area" and os.environ.get("PARCEL_MODE", "targeted") == "targeted":
+        items = targeted(p, info, fmt, ocrs)
+    elif p["selection"] == "area":
         max_m2 = (info.get("inputs", {}).get("area", {}).get("additionalParameters", {}) or {})
         max_m2 = next((x.get("value") for x in max_m2.get("parameters", []) if x.get("name") == "maxAreaM2"), None)
         x0, y0, x1, y1 = BBOX25832
@@ -167,10 +209,15 @@ def main():
                     key = (lab, ejl, json.dumps(g["coordinates"][0][0] if g["type"] == "Polygon" else g["coordinates"][0][0][0]))
                     if key in seen: continue
                     seen.add(key); out.append(dict(l=lab, e=ejl, g=to_wgs84(g, srs)))
-    log(f"{len(out)} jordstykker")
-    if len(out) < 1000: log("for få – gemmer ikke"); return 1
+    log(f"{len(out)} nye jordstykker")
+    if not out: return 0
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in OUT.glob("*.json.gz"): f.unlink()
+    for f in sorted(OUT.glob("*.json.gz")):
+        for ft in json.loads(gzip.open(f, "rt").read()):
+            g = ft["g"]; key = (ft.get("l", ""), ft.get("e", ""), json.dumps(g["coordinates"][0][0] if g["type"] == "Polygon" else g["coordinates"][0][0][0]))
+            if key not in seen: seen.add(key); out.append(ft)
+        f.unlink()
+    log(f"{len(out)} jordstykker i alt")
     for i in range(0, len(out), 20000):
         with gzip.open(OUT / f"assens_{i // 20000:02d}.json.gz", "wt") as fh:
             json.dump(out[i:i + 20000], fh, separators=(",", ":"))
