@@ -3,7 +3,7 @@ matrikel-download: proces: Matrikelkortet (DXF) | sel=area | formats=['dxf'] | i
 matrikel-download: proces: Matrikelkortet (GPKG) | sel=area | formats=['gpkg'] | id=matrikelkortet:96c1934c
 matrikel-download: valgt: Matrikelkortet (GPKG) area | inputs: {"area": {"title": "Udsnit", "description": "Angiv hvert rektangel som [minx, miny, maxx, maxy]. Du kan bestille op til 100 udsnit p\u00e5 tilsammen 10 km\u00b2. Brug samme koordinatsystem til alle udsnit. Overlap t\u00e6ller med for hvert udsnit.", "additionalParameters": {"parameters": [{"name": "maxAreaM2", "value": [10000000.0]}]}, "minOccurs": 1, "maxOccurs": 100, "schema": {"type": "object", "required": ["bbox"], "additionalProperties": false, "properties": {"bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}, "crs": {"type": "string", "enum": ["http://ww
 matrikel-download: outputCrs-muligheder: ['http://www.opengis.net/def/crs/EPSG/0/2196', 'http://www.opengis.net/def/crs/EPSG/0/2197', 'http://www.opengis.net/def/crs/EPSG/0/2198', 'http://www.opengis.net/def/crs/EPSG/0/4093', 'http://www.opengis.net/def/crs/EPSG/0/4094', 'http://www.opengis.net/def/crs/EPSG/0/4095', 'http://www.opengis.net/def/crs/EPSG/0/4096', 'http://www.opengis.net/def/crs/EPSG/0/25832', 'http://www.opengis.net/def/crs/EPSG/0/25833']
-matrikel: lokal kopi: 27710 jordstykker
+matrikel: lokal kopi: 27768 jordstykker
 matrikel-download: 4 nye udsnit omkring sager
 matrikel-download: 1 bestillinger
 matrikel-download: jobs færdige: 0/1
