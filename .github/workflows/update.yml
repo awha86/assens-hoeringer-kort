@@ -23,6 +23,7 @@ defaults:
     shell: bash -eo pipefail {0}
 jobs:
   update:
+    timeout-minutes: 180
     runs-on: ubuntu-latest
     env:
       DATAFORSYNINGEN_TOKEN: ${{ secrets.DATAFORSYNINGEN_TOKEN }}
@@ -37,6 +38,7 @@ jobs:
         if: ${{ env.DATAFORSYNINGEN_TOKEN != '' && (hashFiles('data/parcels/*.json.gz') == '' || inputs.refresh_parcels) }}
         env:
           DATAFORSYNINGEN_TOKEN: ${{ secrets.DATAFORSYNINGEN_TOKEN }}
+        timeout-minutes: 150
         run: cd tools && python fetch_parcels.py 2>&1 | tee -a ../data/last-run.log
       - name: Placér og byg data
         env:

@@ -35,18 +35,33 @@ def find_process():
     return jord[0] if jord else None
 
 
+def submit(pid, inputs):
+    for _ in range(20):
+        r = requests.post(f"{API}/processes/{pid}/execution", headers={**H, "Prefer": "respond-async"}, json={"inputs": inputs}, timeout=60)
+        if r.status_code == 429:
+            time.sleep(int(r.headers.get("Retry-After", "30"))); continue
+        if not r.ok: raise RuntimeError(f"{r.status_code} bestilling: {r.text[:400]}")
+        return r.json()["jobID"]
+    raise RuntimeError("for mange 429")
+
+
+def collect(jids):
+    pending, items = list(jids), []
+    for _ in range(600):
+        still = []
+        for jid in pending:
+            st = get(f"/jobs/{jid}")["status"]
+            if st == "running": still.append(jid); continue
+            items += [it for it in get(f"/jobs/{jid}/results", limit=10000) if it["status"] == "ready"]
+        pending = still
+        log(f"jobs færdige: {len(jids) - len(pending)}/{len(jids)}")
+        if not pending: break
+        time.sleep(15)
+    return items
+
+
 def order(pid, inputs):
-    r = requests.post(f"{API}/processes/{pid}/execution", headers={**H, "Prefer": "respond-async"}, json={"inputs": inputs}, timeout=60)
-    if r.status_code == 429:
-        time.sleep(int(r.headers.get("Retry-After", "30"))); return order(pid, inputs)
-    if not r.ok: raise RuntimeError(f"{r.status_code} bestilling: {r.text[:400]}")
-    jid = r.json()["jobID"]
-    for _ in range(180):
-        st = get(f"/jobs/{jid}")["status"]
-        if st != "running": break
-        time.sleep(10)
-    log("job", jid, st)
-    return [it for it in get(f"/jobs/{jid}/results", limit=10000) if it["status"] == "ready"]
+    return collect([submit(pid, inputs)])
 
 
 # --- GeoPackage-læsning uden GDAL (sqlite + WKB) ---
@@ -92,11 +107,13 @@ def read_gpkg(path):
 
 
 def to_wgs84(geom, srs):
-    if srs in (4326, 4258): return geom
-    from pyproj import Transformer
-    tf = to_wgs84.tf = getattr(to_wgs84, "tf", None) or Transformer.from_crs(srs, 4326, always_xy=True)
-    def ring(r):
-        xs, ys = tf.transform([c[0] for c in r], [c[1] for c in r]); return [[round(x, 6), round(y, 6)] for x, y in zip(xs, ys)]
+    if srs in (4326, 4258):
+        ring = lambda r: [[round(c[0], 6), round(c[1], 6)] for c in r]
+    else:
+        from pyproj import Transformer
+        tf = to_wgs84.tf = getattr(to_wgs84, "tf", None) or Transformer.from_crs(srs, 4326, always_xy=True)
+        def ring(r):
+            xs, ys = tf.transform([c[0] for c in r], [c[1] for c in r]); return [[round(x, 6), round(y, 6)] for x, y in zip(xs, ys)]
     if geom["type"] == "Polygon": return dict(type="Polygon", coordinates=[ring(r) for r in geom["coordinates"]])
     return dict(type="MultiPolygon", coordinates=[[ring(r) for r in p] for p in geom["coordinates"]])
 
@@ -108,6 +125,9 @@ def main():
     info = get(f"/processes/{p['id']}")
     log("valgt:", p["title"], p["selection"], "| inputs:", json.dumps(info.get("inputs", {}))[:600])
     fmt = "gpkg" if "gpkg" in (p.get("formats") or []) else (p.get("formats") or [None])[0]
+    crs_opts = (p.get("outputCrsByFormat") or info.get("outputCrsByFormat") or {}).get(fmt) or []
+    log("outputCrs-muligheder:", crs_opts)
+    ocrs = next((c for c in crs_opts if "4326" in str(c) or "CRS84" in str(c)), None) or next((c for c in crs_opts if "25832" in str(c)), crs_opts[0] if crs_opts else "EPSG:25832")
     items = []
     if p["selection"] == "area":
         max_m2 = (info.get("inputs", {}).get("area", {}).get("additionalParameters", {}) or {})
@@ -117,12 +137,15 @@ def main():
         boxes = [[x, y, min(x + side, x1), min(y + side, y1)] for x in range(x0, x1, int(min(side, x1 - x0)))
                  for y in range(y0, y1, int(min(side, y1 - y0)))]
         log(f"{len(boxes)} udsnit")
-        for b in boxes:
-            items += order(p["id"], {"area": [{"bbox": b, "crs": "EPSG:25832"}], "format": fmt})
+        jids = []
+        for i, b in enumerate(boxes):
+            jids.append(submit(p["id"], {"area": [{"bbox": b, "crs": "EPSG:25832"}], "format": fmt, "outputCrs": ocrs}))
+            if i % 20 == 0: log(f"bestilt {i + 1}/{len(boxes)}")
+        items = collect(jids)
     elif p["selection"] == "cells":
         cells = get(f"/processes/{p['id']}/cells", bbox=",".join(map(str, BBOX25832)), **{"bbox-crs": "EPSG:25832"}, limit=10000)
         ids = [f["id"] for f in cells["features"]]; log(f"{len(ids)} kortfelter")
-        items = order(p["id"], {"cells": ids, "format": fmt})
+        items = order(p["id"], {"cells": ids, "format": fmt, "outputCrs": ocrs})
     else:
         files = get(f"/processes/{p['id']}/files", recursive="true", search="Assens", limit=10000)["files"]
         log("filer:", [f["path"] for f in files][:10])
