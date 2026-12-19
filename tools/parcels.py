@@ -9,6 +9,7 @@ import requests
 BASE = "https://api.dataforsyningen.dk/ogcapi/features/cp_inspire"
 TOKEN = os.environ.get("DATAFORSYNINGEN_TOKEN", "").strip()
 S = requests.Session()
+if TOKEN: S.headers.update({"apikey": TOKEN, "X-API-Key": TOKEN})
 _coll = None
 _disabled = not TOKEN
 
@@ -20,7 +21,7 @@ def _get(path, **params):
     global _disabled
     if _disabled: return None
     try:
-        r = S.get(f"{BASE}{path}", params=dict(params, f="json", token=TOKEN), timeout=30)
+        r = S.get(f"{BASE}{path}", params=dict(params, f="json", token=TOKEN, apikey=TOKEN), timeout=30)
         if r.status_code in (401, 403):
             log("token afvist – slår matrikelopslag fra"); _disabled = True; return None
         r.raise_for_status(); return r.json()
