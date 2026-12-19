@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths: ['tools/**', 'docs/**', '.github/workflows/update.yml']
   workflow_dispatch:
+    inputs:
+      refresh_parcels:
+        description: 'Hent matrikelkort igen (kræver gyldig nøgle)'
+        type: boolean
+        default: false
 permissions:
   contents: write
   pages: write
@@ -19,6 +24,8 @@ defaults:
 jobs:
   update:
     runs-on: ubuntu-latest
+    env:
+      DATAFORSYNINGEN_TOKEN: ${{ secrets.DATAFORSYNINGEN_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,6 +33,11 @@ jobs:
       - run: pip install requests beautifulsoup4
       - name: Hent opslag
         run: mkdir -p data && python tools/scrape.py 2>&1 | tee data/last-run.log
+      - name: Hent matrikelkort (hvis det mangler)
+        if: ${{ env.DATAFORSYNINGEN_TOKEN != '' && (hashFiles('data/parcels/*.json.gz') == '' || inputs.refresh_parcels) }}
+        env:
+          DATAFORSYNINGEN_TOKEN: ${{ secrets.DATAFORSYNINGEN_TOKEN }}
+        run: cd tools && python fetch_parcels.py 2>&1 | tee -a ../data/last-run.log
       - name: Placér og byg data
         env:
           DATAFORSYNINGEN_TOKEN: ${{ secrets.DATAFORSYNINGEN_TOKEN }}

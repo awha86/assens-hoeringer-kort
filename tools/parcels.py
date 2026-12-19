@@ -107,3 +107,57 @@ def parcels_by_number(numbers, lon, lat, radius=3500):
 
 def split_numbers(s):
     return [n for n in re.split(r"\s*(?:,|og|&|\s)\s*", s.strip(" ,")) if re.fullmatch(r"\d+[a-zæøå]{0,3}", n, re.I)]
+
+
+# ---------- Lokal kopi (bulk) ----------
+# Nøgler fra Dataforsyningen udløber efter 14 dage. Derfor hentes alle jordstykker i kommunen én gang
+# (tools/fetch_parcels.py) og gemmes i data/parcels/*.json.gz. Opslag bruger den lokale kopi først.
+import gzip, glob, pathlib  # noqa: E402
+
+LOCAL_DIR = pathlib.Path(__file__).resolve().parents[1] / "data" / "parcels"
+_local = None
+
+
+def _load_local():
+    global _local
+    if _local is not None: return _local
+    _local = []
+    for f in sorted(glob.glob(str(LOCAL_DIR / "*.json.gz"))):
+        for ft in json.loads(gzip.open(f, "rt").read()):
+            g = ft["g"]; xs = [c[0] for p in _polys(g) for c in p[0]]; ys = [c[1] for p in _polys(g) for c in p[0]]
+            _local.append((min(xs), min(ys), max(xs), max(ys), ft))
+    if _local: log(f"lokal kopi: {len(_local)} jordstykker")
+    return _local
+
+
+def _polys(g):
+    return [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+
+
+def local_parcel_at(lon, lat):
+    for x0, y0, x1, y1, ft in _load_local():
+        if x0 <= lon <= x1 and y0 <= lat <= y1 and _contains(ft["g"], lon, lat):
+            return dict(geometry=ft["g"], label=ft.get("l", ""))
+    return None
+
+
+def local_parcels_by_number(numbers, lon, lat, radius=3500):
+    want = {n.lower() for n in numbers}
+    d = radius / 111320 * 2
+    hits = [ft["g"] for x0, y0, x1, y1, ft in _load_local()
+            if abs((x0 + x1) / 2 - lon) < d and abs((y0 + y1) / 2 - lat) < d / 1.8 and str(ft.get("l", "")).lower() in want]
+    if not hits: return None
+    polys = [p for g in hits for p in _polys(g)]
+    return dict(geometry=dict(type="MultiPolygon", coordinates=polys) if len(polys) > 1 else dict(type="Polygon", coordinates=polys[0]),
+                label=" + ".join(sorted(numbers)))
+
+
+_api_at, _api_num = parcel_at, parcels_by_number
+
+
+def parcel_at(lon, lat):  # noqa: F811
+    return local_parcel_at(lon, lat) if _load_local() else _api_at(lon, lat)
+
+
+def parcels_by_number(numbers, lon, lat, radius=3500):  # noqa: F811
+    return local_parcels_by_number(numbers, lon, lat, radius) if _load_local() else _api_num(numbers, lon, lat, radius)
