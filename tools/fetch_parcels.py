@@ -94,15 +94,18 @@ def gpkg_blob(b):
 
 def read_gpkg(path):
     con = sqlite3.connect(path)
-    tabs = con.execute("select table_name from gpkg_contents where data_type='features'").fetchall()
-    log("lag:", [t[0] for t in tabs])
-    t = next((x[0] for x in tabs if "jordstykke" in x[0].lower()), tabs[0][0])
-    gcol = con.execute("select column_name from gpkg_geometry_columns where table_name=?", (t,)).fetchone()[0]
-    srs = con.execute("select srs_id from gpkg_geometry_columns where table_name=?", (t,)).fetchone()[0]
+    tabs = [r[0] for r in con.execute("select name from sqlite_master where type in ('table','view')")]
+    cand = [x for x in tabs if "jordstykke" in x.lower() and not x.lower().startswith(("rtree_", "gpkg"))]
+    if not getattr(read_gpkg, "logged", False):
+        log("tabeller:", tabs); read_gpkg.logged = True
+    if not cand: log("ingen jordstykke-tabel"); return
+    t = sorted(cand, key=lambda x: ("foreloebig" in x.lower(), len(x)))[0]
+    gc = con.execute("select column_name, srs_id from gpkg_geometry_columns where table_name=?", (t,)).fetchone()
     cols = [r[1] for r in con.execute(f'pragma table_info("{t}")')]
+    gcol, srs = gc if gc else (next((c for c in cols if c.lower() in ("geometri", "geometry", "geom")), cols[-1]), 25832)
     log("tabel", t, "srs", srs, "kolonner", cols)
-    lab = next((c for c in cols if c.lower() in ("matrikelnummer", "matrnr", "label")), None)
-    ejl = next((c for c in cols if "ejerlavsnavn" in c.lower() or c.lower() == "ejerlavnavn"), None)
+    lab = next((c for c in cols if c.lower() in ("matrikelnummer", "matrnr", "label", "matrikelnr")), None)
+    ejl = next((c for c in cols if "ejerlavsnavn" in c.lower() or c.lower() in ("ejerlavnavn", "ejerlavskode", "ejerlavlokalid")), None)
     q = f'select "{gcol}"' + (f', "{lab}"' if lab else ", ''") + (f', "{ejl}"' if ejl else ", ''") + f' from "{t}"'
     for g, l, e in con.execute(q):
         if g: yield gpkg_blob(g), l or "", e or "", srs
@@ -135,6 +138,18 @@ def targets():
 
 def covered(lon, lat, local):
     return any(x0 <= lon <= x1 and y0 <= lat <= y1 for x0, y0, x1, y1, _ in local)
+
+
+def reuse(pid):
+    """Færdige jobs fra de sidste dage (gemmes 7 dage) – så man slipper for at bestille igen."""
+    try:
+        js = get("/jobs", limit=500)
+        js = js.get("jobs", js) if isinstance(js, dict) else js
+        done = [j["jobID"] for j in js if j.get("processID") == pid and j.get("status") == "successful"]
+    except Exception as e:
+        log("kunne ikke liste jobs:", e); return []
+    log(f"{len(done)} tidligere færdige jobs genbruges")
+    return collect(done) if done else []
 
 
 def targeted(p, info, fmt, ocrs):
@@ -170,7 +185,8 @@ def main():
     ocrs = next((c for c in crs_opts if "4326" in str(c) or "CRS84" in str(c)), None) or next((c for c in crs_opts if "25832" in str(c)), crs_opts[0] if crs_opts else "EPSG:25832")
     items = []
     if p["selection"] == "area" and os.environ.get("PARCEL_MODE", "targeted") == "targeted":
-        items = targeted(p, info, fmt, ocrs)
+        items = reuse(p["id"]) if os.environ.get("REUSE_JOBS") == "1" else []
+        items = items or targeted(p, info, fmt, ocrs)
     elif p["selection"] == "area":
         max_m2 = (info.get("inputs", {}).get("area", {}).get("additionalParameters", {}) or {})
         max_m2 = next((x.get("value") for x in max_m2.get("parameters", []) if x.get("name") == "maxAreaM2"), None)

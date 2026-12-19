@@ -38,6 +38,7 @@ jobs:
         if: ${{ env.DATAFORSYNINGEN_TOKEN != '' }}
         env:
           DATAFORSYNINGEN_TOKEN: ${{ secrets.DATAFORSYNINGEN_TOKEN }}
+          REUSE_JOBS: ${{ inputs.refresh_parcels && '1' || '0' }}
         timeout-minutes: 40
         continue-on-error: true
         run: cd tools && python fetch_parcels.py 2>&1 | tee -a ../data/last-run.log
