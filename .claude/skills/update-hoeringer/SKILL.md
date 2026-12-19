@@ -10,7 +10,8 @@ description: Vedligehold kortet over Assens Kommunes høringer og afgørelser �
 - `tools/enrich.py` klassificerer (kategori, høring/afgørelse, frist) og placerer:
   1. Lokalplan-nr. i titel → polygon fra Plandata.dk WFS (`komnr=420`)
   2. Adresse i titel/brødtekst → OSM Nominatim (maks 1 kald/sek, cache i `data/geocache.json`)
-  3. Matrikel + ejerlav → ejerlavets by (grov placering)
+  3. Matrikel + ejerlav → ejerlavets by, derefter jordstykke-omrids
+  - Adresser og matrikler får jordstykkets omrids via `tools/parcels.py` (Dataforsyningen cp_inspire, OGC API Features). Kræver repo-secret `DATAFORSYNINGEN_TOKEN`; uden den vises punkter
   - DAWA er lukket (2026). Vil man have autoritativ geokodning: Datafordeler-nøgle som repo-secret
 - `.github/workflows/update.yml` kører dagligt, committer data og publicerer Pages i samme job (commits fra GITHUB_TOKEN starter ikke andre workflows)
 

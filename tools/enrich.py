@@ -19,6 +19,7 @@ KOMNR = "420"  # Assens Kommune
 BBOX = "9.6,55.05,10.35,55.45"  # viewbox til geokodning
 
 from scrape import parse_date  # noqa: E402
+import parcels  # noqa: E402
 
 CATS = [  # (kategori, nøgleord) – første match vinder
     ("Lokalplan", r"lokalplan"),
@@ -156,6 +157,23 @@ def lokalplan(plannr, cache):
     return geom
 
 
+def parcel_for_point(pt, cache):
+    key = "jordstykke|%.6f,%.6f" % tuple(pt)
+    if cache.get(key): return cache[key]
+    res = parcels.parcel_at(*pt)
+    if res: cache[key] = res
+    return res
+
+
+def parcel_for_numbers(nums, ejerlav, pt, cache):
+    if not nums: return None
+    key = f"matr|{ejerlav}|{'+'.join(sorted(nums))}"
+    if cache.get(key): return cache[key]
+    res = parcels.parcels_by_number(nums, *pt)
+    if res: cache[key] = res
+    return res
+
+
 def main():
     items = json.loads(ITEMS.read_text())
     cache = load_cache()
@@ -165,18 +183,21 @@ def main():
         rec = dict(url=url, title=title, teaser=teaser, published=it.get("published"),
                    deadline=deadline(teaser, body), category=category(title), phase=phase(title, teaser),
                    documents=it.get("documents", []), on_list=it.get("on_list", True))
-        geom, loc = None, None
+        geom, loc, matr = None, None, None
         pm = PLAN.search(title)
         a = find_address(title, body)
+        mm = MATR.search(title + " " + body)
         try:
             if pm:
                 rec["plan"] = pm[1]; geom = lokalplan(pm[1], cache); loc = f"Lokalplan {pm[1]}"
             if not geom and a:
-                geom = geocode_address(a, cache); loc = f"{a['street']} {a['number']}, {a['postcode']} {a['town']}"
-            if not geom:
-                mm = MATR.search(title + " " + body)
-                if mm:
-                    geom = geocode_place(mm[2], cache); loc = f"Matr. {mm[1].strip(' ,')} {mm[2]} By"
+                geom = geocode_address(a, cache); loc = f"{a['street']} {a['number']}, {a['postcode']} {a['town']}".replace(" ,", ",")
+                if geom and geom.get("precision") == "adresse":
+                    matr = parcel_for_point(geom["coordinates"], cache)
+            if not geom and mm:
+                geom = geocode_place(mm[2], cache); loc = f"Matr. {mm[1].strip(' ,')} {mm[2]} By"
+                if geom:
+                    matr = parcel_for_numbers(parcels.split_numbers(mm[1]), mm[2], geom["coordinates"], cache)
             if not geom:
                 p = find_place(title)
                 if p:
@@ -184,6 +205,10 @@ def main():
                     if geom: geom = dict(geom, precision="område (cirka)"); loc = loc or p
         except requests.RequestException as e:
             print("geokodning:", e, file=sys.stderr)
+        if matr:
+            rec["point"] = geom["coordinates"] if geom.get("type") == "Point" else None
+            rec["matrikel"] = matr.get("label")
+            geom = dict(matr["geometry"], precision="matrikel")
         rec["location"] = loc
         if geom and geom.get("coordinates"):
             g = {k: v for k, v in geom.items() if k != "precision"}

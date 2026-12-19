@@ -27,6 +27,8 @@ jobs:
       - name: Hent opslag
         run: mkdir -p data && python tools/scrape.py 2>&1 | tee data/last-run.log
       - name: Placér og byg data
+        env:
+          DATAFORSYNINGEN_TOKEN: ${{ secrets.DATAFORSYNINGEN_TOKEN }}
         run: python tools/enrich.py 2>&1 | tee -a data/last-run.log
       - name: Commit data
         run: |
