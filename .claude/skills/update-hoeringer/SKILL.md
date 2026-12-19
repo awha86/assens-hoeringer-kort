@@ -33,3 +33,4 @@ description: Vedligehold kortet over Assens Kommunes høringer og afgørelser �
 - GPKG'en har ingen jordstykke-flader. Fladerne bygges med shapely af `matrikelskel`-linjer (polygonize) og mærkes med `matrikelnummer` fra `centroide`. Ejerlavsnavn kommer fra `ejerlav`-fladerne.
 - Kør workflowet manuelt med `refresh_parcels=true`, så genbruges færdige jobs fra de sidste 7 dage i stedet for at bestille igen.
 - Bestillinger er langsomme (5–20 min). Trinnet har en tidsgrænse og må fejle uden at stoppe kortet.
+- Nøglen (`DATAFORSYNINGEN_TOKEN`) udløber efter 14 dage; fornyelse er beskrevet i README. Ved 401/403 skriver kørslen en `::warning::`.

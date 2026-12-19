@@ -297,4 +297,7 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except RuntimeError as e:
-        log("FEJL:", e); sys.exit(0)
+        log("FEJL:", e)
+        if any(c in str(e)[:4] for c in ("401", "403")):
+            print("::warning title=Dataforsyningen-nøglen virker ikke::Forny DATAFORSYNINGEN_TOKEN – se README, afsnittet 'Forny nøglen til matrikelkortet'.")
+        sys.exit(0)

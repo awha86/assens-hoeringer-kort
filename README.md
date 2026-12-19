@@ -9,6 +9,23 @@ Uofficielt kort over Assens Kommunes [høringer og afgørelser](https://www.asse
 - Historik pr. sted: høring → afgørelse → klagefrist
 - Filtre: type, høring/afgørelse, periode, kun åbne frister, søgning
 
+## Forny nøglen til matrikelkortet
+
+**Hvorfor:** Omrids af matrikler hentes fra Dataforsyningen. Nøglen gælder højst 14 dage.
+
+**Hvornår:**
+- Kun når der er brug for det. Hentede matrikler ligger i repoet (`data/parcels/`) og bliver der.
+- Uden gyldig nøgle kører kortet videre, men nye sager i områder uden matrikeldata vises som prik i stedet for omrids.
+- Tegn på at nøglen er udløbet: en gul advarsel "Dataforsyningen-nøglen virker ikke" på kørslen under *Actions*.
+- Det er nok at forny en gang om måneden eller når advarslen dukker op.
+
+**Sådan gør du:**
+1. Log ind på [dataforsyningen.dk](https://dataforsyningen.dk) og opret en ny API-nøgle under din profil.
+2. Vælg mindst produktet **Matrikelkortet** og adgang til **Download-API** (uden Download-API giver den 401). Sæt længste udløb (14 dage).
+3. Kopiér nøglen. Del den ikke i chat eller i filer.
+4. I repoet: *Settings → Secrets and variables → Actions* → `DATAFORSYNINGEN_TOKEN` → *Update* → indsæt nøglen.
+5. Valgfrit: *Actions → Opdatér og publicér → Run workflow* for at hente manglende matrikler med det samme (ellers sker det ved næste natlige kørsel kl. ca. 05).
+
 ## Struktur
 | Sti | Indhold |
 |---|---|
