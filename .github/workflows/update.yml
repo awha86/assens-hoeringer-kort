@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install requests beautifulsoup4 pyproj
+      - run: pip install requests beautifulsoup4 pyproj shapely
       - name: Hent opslag
         run: mkdir -p data && python tools/scrape.py 2>&1 | tee data/last-run.log
       - name: Hent matrikelkort omkring sager

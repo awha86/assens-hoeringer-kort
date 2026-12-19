@@ -111,6 +111,62 @@ def read_gpkg(path):
         if g: yield gpkg_blob(g), l or "", e or "", srs
 
 
+def _geom(b):
+    from shapely import wkb
+    flags = b[3]; env = (flags >> 1) & 7; hdr = 8 + {0: 0, 1: 32, 2: 48, 3: 48, 4: 64}.get(env, 0)
+    return wkb.loads(bytes(b[hdr:]))
+
+
+def _rows(con, table, want=None):
+    cols = [r[1] for r in con.execute(f'pragma table_info("{table}")')]
+    if not cols: return [], []
+    gcol = next((c for c in cols if c.lower() in ("geometri", "geometry", "geom")), None)
+    return cols, [dict(zip(cols, r)) | {"_g": r[cols.index(gcol)]} for r in con.execute(f'select * from "{table}"')]
+
+
+def build_parcels(paths, seen):
+    """GPKG'en har ingen jordstykke-flader, så de bygges af skellinjer (matrikelskel)
+    og mærkes med matrikelnummer fra centroide-punkterne. Ejerlavsnavn fra ejerlav-fladerne."""
+    from shapely.ops import polygonize, unary_union
+    from shapely.strtree import STRtree
+    from shapely.geometry import mapping
+    lines, cents, ejls, lseen, cseen = [], [], {}, set(), set()
+    for pth in paths:
+        con = sqlite3.connect(pth)
+        if not getattr(build_parcels, "logged", False):
+            for t in ("centroide", "matrikelskel", "ejerlav"):
+                log("kolonner", t, [r[1] for r in con.execute(f'pragma table_info("{t}")')])
+            build_parcels.logged = True
+        _, rows = _rows(con, "matrikelskel")
+        for r in rows:
+            if r["_g"] and r["_g"] not in lseen: lseen.add(r["_g"]); lines.append(_geom(r["_g"]))
+        cols, rows = _rows(con, "centroide")
+        lab = next((c for c in cols if c.lower() in ("matrikelnummer", "matrikelnr", "matrnr")), None)
+        for r in rows:
+            k = r.get("id_lokalid") or r["_g"]
+            if r["_g"] and k not in cseen: cseen.add(k); cents.append((_geom(r["_g"]), str(r.get(lab) or "")))
+        cols, rows = _rows(con, "ejerlav")
+        nm = next((c for c in cols if "navn" in c.lower()), None)
+        for r in rows:
+            if r["_g"]: ejls.setdefault(r.get(nm) or "", []).append(_geom(r["_g"]))
+    log(f"{len(lines)} skellinjer, {len(cents)} centroider, {len(ejls)} ejerlav")
+    if not lines or not cents: return []
+    polys = list(polygonize(unary_union(lines)))
+    tree = STRtree(polys)
+    ejl_items = [(n, unary_union(g)) for n, g in ejls.items()]
+    out = []
+    for pt, label in cents:
+        hit = [polys[i] for i in tree.query(pt, predicate="within")] if hasattr(tree, "query") else []
+        if not hit: continue
+        poly = min(hit, key=lambda q: q.area)
+        ejl = next((n for n, g in ejl_items if g.contains(pt)), "")
+        key = (label, ejl, round(poly.centroid.x), round(poly.centroid.y))
+        if key in seen: continue
+        seen.add(key)
+        out.append(dict(l=label, e=ejl, g=to_wgs84(mapping(poly), 25832)))
+    return out
+
+
 def to_wgs84(geom, srs):
     if srs in (4326, 4258):
         ring = lambda r: [[round(c[0], 6), round(c[1], 6)] for c in r]
@@ -119,6 +175,7 @@ def to_wgs84(geom, srs):
         tf = to_wgs84.tf = getattr(to_wgs84, "tf", None) or Transformer.from_crs(srs, 4326, always_xy=True)
         def ring(r):
             xs, ys = tf.transform([c[0] for c in r], [c[1] for c in r]); return [[round(x, 6), round(y, 6)] for x, y in zip(xs, ys)]
+    geom = json.loads(json.dumps(geom))
     if geom["type"] == "Polygon": return dict(type="Polygon", coordinates=[ring(r) for r in geom["coordinates"]])
     return dict(type="MultiPolygon", coordinates=[[ring(r) for r in p] for p in geom["coordinates"]])
 
@@ -208,7 +265,7 @@ def main():
         files = get(f"/processes/{p['id']}/files", recursive="true", search="Assens", limit=10000)["files"]
         log("filer:", [f["path"] for f in files][:10])
         items = order(p["id"], {"files": [f["path"] for f in files[:5]]})
-    seen, out = set(), []
+    seen, out, allpaths = set(), [], []
     with tempfile.TemporaryDirectory() as td:
         for it in items:
             data = requests.get(it["href"], timeout=300).content
@@ -219,12 +276,8 @@ def main():
                     if n.endswith(".gpkg"): z.extract(n, td); paths.append(f"{td}/{n}")
             else:
                 pth = f"{td}/{it['name']}"; open(pth, "wb").write(data); paths.append(pth)
-            for pth in paths:
-                for g, lab, ejl, srs in read_gpkg(pth):
-                    if not g: continue
-                    key = (lab, ejl, json.dumps(g["coordinates"][0][0] if g["type"] == "Polygon" else g["coordinates"][0][0][0]))
-                    if key in seen: continue
-                    seen.add(key); out.append(dict(l=lab, e=ejl, g=to_wgs84(g, srs)))
+            allpaths += paths
+        out += build_parcels(allpaths, seen)
     log(f"{len(out)} nye jordstykker")
     if not out: return 0
     OUT.mkdir(parents=True, exist_ok=True)
