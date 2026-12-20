@@ -1,4 +1,4 @@
-107 opslag på listen
+106 opslag på listen
 matrikel-download: proces: Matrikelkortet (DXF) | sel=area | formats=['dxf'] | id=matrikelkortet:426df065
 matrikel-download: proces: Matrikelkortet (GPKG) | sel=area | formats=['gpkg'] | id=matrikelkortet:96c1934c
 matrikel-download: valgt: Matrikelkortet (GPKG) area | inputs: {"area": {"title": "Udsnit", "description": "Angiv hvert rektangel som [minx, miny, maxx, maxy]. Du kan bestille op til 100 udsnit p\u00e5 tilsammen 10 km\u00b2. Brug samme koordinatsystem til alle udsnit. Overlap t\u00e6ller med for hvert udsnit.", "additionalParameters": {"parameters": [{"name": "maxAreaM2", "value": [10000000.0]}]}, "minOccurs": 1, "maxOccurs": 100, "schema": {"type": "object", "required": ["bbox"], "additionalProperties": false, "properties": {"bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}}, "crs": {"type": "string", "enum": ["http://ww
