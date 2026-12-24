@@ -7388,5 +7388,13 @@
 ]
 },
 "label": "10a"
+},
+"adr|Næsvej 6|5610": {
+"type": "Point",
+"coordinates": [
+9.888385,
+55.265459
+],
+"precision": "adresse"
 }
 }
